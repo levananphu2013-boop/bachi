@@ -1,0 +1,101 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+local guiEnabled = false
+local airWalking = false
+local airHeight = 6
+local airStep = 6
+local smoothness = 0.2 -- lower = smoother
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 40, 0, 20)
+frame.Position = UDim2.new(0.4, 0, 0.1, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 0
+frame.AnchorPoint = Vector2.new(0.5, 0)
+frame.Parent = screenGui
+
+local uicorner = Instance.new("UICorner")
+uicorner.CornerRadius = UDim.new(0, 8)
+uicorner.Parent = frame
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(1,0,1,0)
+toggleButton.BackgroundColor3 = Color3.fromRGB(170,0,0)
+toggleButton.Text = "OFF"
+toggleButton.TextScaled = true
+toggleButton.Parent = frame
+
+local plusButton = Instance.new("TextButton")
+plusButton.Size = UDim2.new(0, 40, 0, 10)
+plusButton.Position = UDim2.new(0, 0, 1, 5)
+plusButton.BackgroundColor3 = Color3.fromRGB(50,50,50)
+plusButton.Text = "+"
+plusButton.TextScaled = true
+plusButton.Visible = false
+plusButton.Parent = frame
+
+local minusButton = Instance.new("TextButton")
+minusButton.Size = UDim2.new(0, 40, 0, 10)
+minusButton.Position = UDim2.new(0, 0, 1, 20)
+minusButton.BackgroundColor3 = Color3.fromRGB(50,50,50)
+minusButton.Text = "-"
+minusButton.TextScaled = true
+minusButton.Visible = false
+minusButton.Parent = frame
+
+local tweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+toggleButton.MouseButton1Click:Connect(function()
+    guiEnabled = not guiEnabled
+    if guiEnabled then
+        toggleButton.Text = "ON"
+        toggleButton.BackgroundColor3 = Color3.fromRGB(0,170,0)
+        plusButton.Visible = true
+        minusButton.Visible = true
+        airWalking = true
+        TweenService:Create(frame, tweenInfo, {Size = UDim2.new(0,40,0,35)}):Play()
+    else
+        toggleButton.Text = "OFF"
+        toggleButton.BackgroundColor3 = Color3.fromRGB(170,0,0)
+        plusButton.Visible = false
+        minusButton.Visible = false
+        airWalking = false
+        TweenService:Create(frame, tweenInfo, {Size = UDim2.new(0,40,0,20)}):Play()
+    end
+end)
+
+plusButton.MouseButton1Click:Connect(function()
+    if guiEnabled then
+        airHeight = airHeight + airStep
+    end
+end)
+
+minusButton.MouseButton1Click:Connect(function()
+    if guiEnabled then
+        airHeight = math.max(0, airHeight - airStep)
+    end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+    if airWalking and hrp then
+        local targetPos = Vector3.new(hrp.Position.X, airHeight, hrp.Position.Z)
+        local newCFrame = hrp.CFrame:Lerp(CFrame.new(targetPos, targetPos + hrp.CFrame.LookVector), smoothness)
+        hrp.CFrame = newCFrame
+        hrp.Velocity = Vector3.new(hrp.Velocity.X, 0, hrp.Velocity.Z)
+    end
+end)
+
+player.CharacterAdded:Connect(function(char)
+    character = char
+    hrp = character:WaitForChild("HumanoidRootPart")
+end)
